@@ -16,6 +16,18 @@ class Herdr < Formula
     end
   end
 
+  on_linux do
+    on_intel do
+      url "https://github.com/comicchang/herdr/releases/download/v0.9.5.1/herdr-linux-x86_64"
+      sha256 "e02ef3fec7a8a70cce4a268e149549a565b787e439dd1d3f0485acc17eb0692d"
+    end
+
+    on_arm do
+      url "https://github.com/comicchang/herdr/releases/download/v0.9.5.1/herdr-linux-aarch64"
+      sha256 "9d2406c1476efe85dafca2398db5783b21b9d062b1c736cbdc75f960d4cbd17c"
+    end
+  end
+
   livecheck do
     url "https://github.com/comicchang/herdr/releases/latest"
     regex(%r{href=.*?/tag/v?(\d+(?:\.\d+)+)["' >]}i)
@@ -23,7 +35,13 @@ class Herdr < Formula
   end
 
   def install
-    bin.install "herdr"
+    if OS.mac?
+      bin.install "herdr"
+    elsif Hardware::CPU.intel?
+      bin.install "herdr-linux-x86_64" => "herdr"
+    else
+      bin.install "herdr-linux-aarch64" => "herdr"
+    end
     generate_completions_from_executable(bin/"herdr", "completion")
   end
 

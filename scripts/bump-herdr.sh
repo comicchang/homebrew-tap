@@ -11,11 +11,13 @@ fi
 VERSION="${TAG#v}"
 
 SUMS="$(gh release download "$TAG" --repo "$UPSTREAM_REPO" -p SHA256SUMS.txt -O -)"
-SHA_ARM64="$(awk '$2=="herdr-macos-aarch64.tar.gz"{print $1}' <<<"$SUMS")"
-SHA_X86_64="$(awk '$2=="herdr-macos-x86_64.tar.gz"{print $1}' <<<"$SUMS")"
+SHA_MAC_ARM64="$(awk '$2=="herdr-macos-aarch64.tar.gz"{print $1}' <<<"$SUMS")"
+SHA_MAC_X86_64="$(awk '$2=="herdr-macos-x86_64.tar.gz"{print $1}' <<<"$SUMS")"
+SHA_LIN_X86_64="$(awk '$2=="herdr-linux-x86_64"{print $1}' <<<"$SUMS")"
+SHA_LIN_ARM64="$(awk '$2=="herdr-linux-aarch64"{print $1}' <<<"$SUMS")"
 
-if [[ -z "$SHA_ARM64" || -z "$SHA_X86_64" ]]; then
-  echo "error: missing macOS tarball checksums in SHA256SUMS.txt for $TAG" >&2
+if [[ -z "$SHA_MAC_ARM64" || -z "$SHA_MAC_X86_64" || -z "$SHA_LIN_X86_64" || -z "$SHA_LIN_ARM64" ]]; then
+  echo "error: missing checksums in SHA256SUMS.txt for $TAG" >&2
   exit 1
 fi
 
@@ -30,12 +32,24 @@ class Herdr < Formula
   on_macos do
     on_arm do
       url "https://github.com/${UPSTREAM_REPO}/releases/download/${TAG}/herdr-macos-aarch64.tar.gz"
-      sha256 "${SHA_ARM64}"
+      sha256 "${SHA_MAC_ARM64}"
     end
 
     on_intel do
       url "https://github.com/${UPSTREAM_REPO}/releases/download/${TAG}/herdr-macos-x86_64.tar.gz"
-      sha256 "${SHA_X86_64}"
+      sha256 "${SHA_MAC_X86_64}"
+    end
+  end
+
+  on_linux do
+    on_intel do
+      url "https://github.com/${UPSTREAM_REPO}/releases/download/${TAG}/herdr-linux-x86_64"
+      sha256 "${SHA_LIN_X86_64}"
+    end
+
+    on_arm do
+      url "https://github.com/${UPSTREAM_REPO}/releases/download/${TAG}/herdr-linux-aarch64"
+      sha256 "${SHA_LIN_ARM64}"
     end
   end
 
@@ -46,7 +60,13 @@ class Herdr < Formula
   end
 
   def install
-    bin.install "herdr"
+    if OS.mac?
+      bin.install "herdr"
+    elsif Hardware::CPU.intel?
+      bin.install "herdr-linux-x86_64" => "herdr"
+    else
+      bin.install "herdr-linux-aarch64" => "herdr"
+    end
     generate_completions_from_executable(bin/"herdr", "completion")
   end
 
@@ -68,4 +88,4 @@ class Herdr < Formula
 end
 EOF
 
-echo "Updated $REPO_DIR/Formula/herdr.rb to ${TAG} (arm64=${SHA_ARM64}, x86_64=${SHA_X86_64})"
+echo "Updated $REPO_DIR/Formula/herdr.rb to ${TAG}"
